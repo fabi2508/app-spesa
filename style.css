@@ -74,3 +74,5 @@ nav button.attiva { color: var(--verde-scuro); background: var(--menta); }
 #finestra h2 { margin-top: 0; }
 @keyframes sali { from { transform: translateY(40px); opacity: 0; } }
 #avviso { position: fixed; left: 16px; right: 16px; bottom: 100px; background: var(--testo); color: #fff; border-radius: 18px; padding: 14px; text-align: center; z-index: 20; }
+.compensato { text-align: center; font-size: 13px; font-weight: bold; color: var(--verde); }
+.compensato small { display: block; font-weight: normal; color: var(--tenue); }

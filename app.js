@@ -78,18 +78,48 @@ function vistaSpesa() {
     ${pulsante('esci', 'Esci da questa lista', 'rosso largo')}`;
 }
 
-// Quote non ancora saldate tra me e ogni altra persona, nei due sensi
+// Quote aperte tra ogni coppia di persone. Quelle nei due sensi si sottraggono:
+// "coperto" dice quanto di ogni quota è già compensato (prima le più vecchie)
+function compensazioni() {
+  const coppie = {}, coperto = {};
+  voci(gruppo().pagamenti).sort((a, b) => a[1].quando - b[1].quando).forEach(([id, p]) => voci(p.quote).forEach(([chi, q]) => {
+    if (chi === p.pagante || p.saldati?.[chi] || !q) return;
+    const chiave = [chi, p.pagante].sort().join('|');
+    (coppie[chiave] || (coppie[chiave] = [])).push({ id, chi, a: p.pagante, q });
+  }));
+  Object.values(coppie).forEach(quote => {
+    const totale = debitore => quote.filter(x => x.chi === debitore).reduce((t, x) => t + x.q, 0);
+    const comune = Math.min(totale(quote[0].chi), totale(quote[0].a));
+    const resto = {};
+    quote.forEach(x => {
+      if (!(x.chi in resto)) resto[x.chi] = comune;
+      const c = Math.min(resto[x.chi], x.q);
+      resto[x.chi] -= c;
+      coperto[x.id + ':' + x.chi] = c;
+    });
+  });
+  return { coppie, coperto };
+}
+
+// I miei conti con ogni altra persona
 function conti() {
   const totali = {};
-  voci(gruppo().pagamenti).forEach(([id, p]) => voci(p.quote).forEach(([chi, q]) => {
-    if (chi === p.pagante || p.saldati?.[chi] || !q) return;
-    const altro = p.pagante === stato.me.id ? chi : chi === stato.me.id ? p.pagante : null;
+  Object.values(compensazioni().coppie).forEach(quote => quote.forEach(x => {
+    const altro = x.a === stato.me.id ? x.chi : x.chi === stato.me.id ? x.a : null;
     if (!altro) return;
     const c = totali[altro] || (totali[altro] = { tiDeve: 0, devi: 0, quote: [] });
-    c[p.pagante === stato.me.id ? 'tiDeve' : 'devi'] += q;
-    c.quote.push(`pagamenti/${id}/saldati/${chi}`);
+    c[x.a === stato.me.id ? 'tiDeve' : 'devi'] += x.q;
+    c.quote.push(`pagamenti/${x.id}/saldati/${x.chi}`);
   }));
   return totali;
+}
+
+function statoQuota(id, p, chi, q, coperto) {
+  if (chi === p.pagante) return '<span class="tenue">quota sua</span>';
+  const v = id + ':' + chi, c = coperto[v] || 0;
+  if (p.saldati?.[chi]) return pulsante('salda', 'Saldato ✓', 'piccolo', v);
+  if (q && c === q) return '<span class="compensato">Saldato ✓<small>compensato</small></span>';
+  return pulsante('salda', c ? 'Restano ' + euro(q - c) : 'Da saldare', 'piccolo chiaro', v);
 }
 
 function vistaConti() {
@@ -101,11 +131,12 @@ function vistaConti() {
     return `<div class="riga">${avatar(membro(chi).avatar)}<div class="cresce">${frase}${dettaglio}</div><span class="importo ${netto > 0 ? 'entrata' : netto < 0 ? 'uscita' : ''}">${euro(Math.abs(netto))}</span></div>
       ${pulsante('saldaTutto', 'Segna tutto come saldato', 'chiaro piccolo largo', chi)}`;
   }).join('');
+  const { coperto } = compensazioni();
   const elenco = pagamenti.map(([id, p]) => `<div class="scheda"><div class="riga"><div class="cresce"><h3>${pulisci(p.titolo)}</h3>
     <span class="tenue">ha pagato ${pulisci(membro(p.pagante).nome)}</span></div><span class="importo">${euro(p.cent)}</span></div>
     ${voci(p.quote).map(([chi, q]) => `<div class="riga">${avatar(membro(chi).avatar)}<div class="cresce">${pulisci(membro(chi).nome)} · ${euro(q)}</div>
-      ${chi === p.pagante ? '<span class="tenue">quota sua</span>' : pulsante('salda', p.saldati?.[chi] ? 'Saldato ✓' : 'Da saldare', 'piccolo ' + (p.saldati?.[chi] ? '' : 'chiaro'), id + ':' + chi)}</div>`).join('')}
-    ${pulsante('togliPagamento', 'Elimina', 'rosso piccolo largo', id)}</div>`).join('');
+      ${statoQuota(id, p, chi, q, coperto)}</div>`).join('')}
+    ${p.pagante === stato.me.id ? pulsante('togliPagamento', 'Elimina', 'rosso piccolo largo', id) : ''}</div>`).join('');
   return `<div class="scheda"><h3>Il tuo bilancio</h3>${bilancio || '<p class="tenue">Sei in pari.</p>'}</div>
     ${pulsante('nuovoPagamento', '+ Apri un pagamento', 'largo')}<h2>Pagamenti</h2>${elenco || '<p class="vuoto">Nessun pagamento.</p>'}`;
 }
@@ -220,12 +251,21 @@ const azioni = {
     scrivi(gid, 'pagamenti/' + nuovoId(), { titolo, cent, pagante: $('#pagante').value, quote, quando: Date.now() });
     chiudi();
   },
-  salda(v) { const [id, chi] = v.split(':'); scrivi(gid, `pagamenti/${id}/saldati/${chi}`, gruppo().pagamenti[id].saldati?.[chi] ? null : true); },
+  salda(v) {
+    const [id, chi] = v.split(':'), p = gruppo().pagamenti[id];
+    if (p.saldati?.[chi]) return scrivi(gid, `pagamenti/${id}/saldati/${chi}`, null);
+    const quote = compensazioni().coppie[[chi, p.pagante].sort().join('|')] || [];
+    if (!quote.some(x => x.chi !== chi)) return scrivi(gid, `pagamenti/${id}/saldati/${chi}`, true);
+    // c'è una compensazione: si chiudono insieme tutti i conti tra i due
+    const netto = quote.reduce((t, x) => t + (x.chi === chi ? x.q : -x.q), 0);
+    if (confirm(`${membro(chi).nome} ha dato a ${membro(p.pagante).nome} i ${euro(netto)} che restavano? Tutti i conti tra loro risulteranno saldati.`))
+      quote.forEach(x => scrivi(gid, `pagamenti/${x.id}/saldati/${x.chi}`, true));
+  },
   saldaTutto(chi) {
     const c = conti()[chi];
     if (c && confirm(`I conti tra te e ${membro(chi).nome} sono stati saldati?`)) c.quote.forEach(q => scrivi(gid, q, true));
   },
-  togliPagamento(id) { if (confirm('Eliminare questo pagamento per tutti?')) scrivi(gid, 'pagamenti/' + id, null); },
+  togliPagamento(id) { if (gruppo().pagamenti[id]?.pagante === stato.me.id && confirm('Eliminare questo pagamento per tutti?')) scrivi(gid, 'pagamenti/' + id, null); },
   settimana(n) { lunedi = new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + Number(n), 12); disegna(); },
   aggiungiPiatto(v) {
     const [data, p] = v.split(':'), campo = document.getElementById(`piatto-${data}-${p}`), nome = campo.value.trim();
