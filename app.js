@@ -60,8 +60,7 @@ function vistaHome() {
       <div class="cresce"><h3>${pulisci(g.dati.nome)}</h3><span class="tenue">${voci(g.dati.membri).length} persone${g.db ? '' : ' · solo su questo telefono'}</span></div>
       ${pulsante('apri', 'Apri', '', id)}</div>`).join('');
   return `<h2>Ciao ${pulisci(stato.me.nome)}!</h2>${liste || '<p class="vuoto">Non hai ancora nessuna lista.</p>'}
-    ${pulsante('nuova', '+ Nuova lista', 'largo')}${pulsante('unisciti', 'Ho un codice invito', 'chiaro largo')}
-    ${pulsante('database', stato.db ? 'Database collegato ✓' : 'Collega il database', 'chiaro largo')}`;
+    ${pulsante('nuova', '+ Nuova lista', 'largo')}${pulsante('unisciti', 'Ho un codice invito', 'chiaro largo')}`;
 }
 
 function vistaSpesa() {
@@ -172,28 +171,19 @@ const azioni = {
       chiudi(); entra(o.g);
     } catch (e) { avviso('Non riesco a collegarmi, controlla internet'); }
   },
-  database() { apri(`<p class="tenue">Serve solo a chi crea le liste: gli invitati lo ricevono dentro il codice.</p><label for="urlDb">Indirizzo del Realtime Database</label>
-    <input id="urlDb" type="url" autocapitalize="off" value="${pulisci(stato.db)}" placeholder="https://nome-default-rtdb.europe-west1.firebasedatabase.app">${pulsante('salvaDatabase', 'Salva e prova', 'largo')}`); },
-  async salvaDatabase() {
-    const u = $('#urlDb').value.trim().replace(/\/+$/, '');
-    if (!urlValido(u)) return avviso('Indirizzo non valido');
-    try { await richiesta(indirizzo(u, 'prova' + nuovoId(15))); }
-    catch (e) { return avviso('Non risponde: controlla indirizzo e regole'); }
-    stato.db = u; salva(); chiudi(); disegna(); avviso('Database collegato');
-  },
   invita() {
     const g = stato.gruppi[gid];
     if (!g.db) {
-      if (!stato.db) { vista = 'home'; disegna(); return azioni.database(); }
+      if (!stato.db) return avviso('Per condividere, entra prima in una lista con un codice invito');
       g.db = stato.db; // la lista locale viene caricata online
       stato.coda.push({ db: g.db, gid, percorso: '', valore: JSON.parse(JSON.stringify(g.dati)) });
       salva(); invia();
     }
     apri(`<h2>Invita in "${pulisci(g.dati.nome)}"</h2><p class="tenue">Manda questo codice solo a chi vuoi nella lista.</p>
-      <textarea id="codiceInvito" rows="5" readonly>${creaCodice(gid)}</textarea>${pulsante('condividi', 'Condividi codice', 'largo')}`);
+      <textarea id="codiceInvito" rows="5" readonly>${creaCodice(gid)}</textarea>${pulsante('condividi', 'Condividi invito', 'largo')}`);
   },
   condividi() {
-    const testo = `Entra nella mia lista della spesa! Apri Spesa Comune, tocca "Ho un codice invito" e incolla: ${creaCodice(gid)}`;
+    const testo = `Unisciti alla mia spesa! 🛒\nCopia TUTTO questo messaggio e incollalo in Spesa Comune, su "Ho un codice invito".\n\n${creaCodice(gid)}`;
     if (window.Android) window.Android.condividi(testo);
     else if (navigator.share) navigator.share({ text: testo }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(testo).then(() => avviso('Copiato'));

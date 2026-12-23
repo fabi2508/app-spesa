@@ -6,8 +6,11 @@ function nuovoId(n = 12) {
   return Array.from(crypto.getRandomValues(new Uint8Array(n)), b => lettere[b % lettere.length]).join('');
 }
 
+const DB_PREDEFINITO = ''; // sito pubblico: l'indirizzo arriva con il codice invito
+
 let stato = { me: null, db: '', gruppi: {}, coda: [] };
 try { Object.assign(stato, JSON.parse(localStorage.getItem(CHIAVE)) || {}); } catch (e) {}
+if (!stato.db) stato.db = DB_PREDEFINITO;
 
 function salva() {
   try { localStorage.setItem(CHIAVE, JSON.stringify(stato)); } catch (e) {}
@@ -40,7 +43,7 @@ async function richiesta(url, opzioni = {}) {
   const timer = setTimeout(() => controllo.abort(), 10000);
   try {
     const r = await fetch(url, { ...opzioni, signal: controllo.signal });
-    if (!r.ok) throw new Error('Il database ha risposto ' + r.status);
+    if (!r.ok) throw Object.assign(new Error('Il database ha risposto ' + r.status), { rifiutata: [400, 401, 403].includes(r.status) });
     return await r.json();
   } finally { clearTimeout(timer); }
 }
@@ -53,8 +56,13 @@ function invia() {
     try {
       while (stato.coda.length) {
         const op = stato.coda[0];
-        await richiesta(indirizzo(op.db, op.gid, op.percorso), op.valore === null
-          ? { method: 'DELETE' } : { method: 'PUT', body: JSON.stringify(op.valore) });
+        try {
+          await richiesta(indirizzo(op.db, op.gid, op.percorso), op.valore === null
+            ? { method: 'DELETE' } : { method: 'PUT', body: JSON.stringify(op.valore) });
+        } catch (e) {
+          if (!e.rifiutata) throw e; // manca la rete: si riprova
+          avviso('Una modifica è stata rifiutata dal database'); // e non blocca le altre
+        }
         stato.coda.shift();
         salva();
       }
