@@ -30,6 +30,13 @@ function puoRinominare() {
 }
 
 // ---------- schermate ----------
+const ICONE = {
+  spesa: '<path d="M3 4h2.2l2.3 11h10.3l2.2-8H6"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>',
+  conti: '<path d="M18 6.5a7 7 0 1 0 0 11M4 10h9.5M4 14h8"/>',
+  pasti: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
+  turni: '<path d="M12 3.5s6.2 6.7 6.2 11a6.2 6.2 0 0 1-12.4 0c0-4.3 6.2-11 6.2-11z"/>'
+};
+
 function disegna() {
   if (!stato.me) vista = 'profilo';
   let titolo = 'Spesa Comune', sinistra = '', destra = '', html = '';
@@ -49,8 +56,8 @@ function disegna() {
   }
   testata.innerHTML = `${sinistra}<h1>${pulisci(titolo)}</h1>${destra}`;
   schede.classList.toggle('nascosto', vista !== 'gruppo');
-  schede.innerHTML = [['spesa', '🛒', 'Spesa'], ['conti', '💶', 'Pagamenti'], ['pasti', '🍝', 'Calendario'], ['turni', '🧽', 'Turni']]
-    .map(([id, icona, nome]) => pulsante('scheda', `<span>${icona}</span>${nome}`, id === scheda ? 'attiva' : '', id)).join('');
+  schede.innerHTML = [['spesa', 'Spesa'], ['conti', 'Pagamenti'], ['pasti', 'Calendario'], ['turni', 'Turni']]
+    .map(([id, nome]) => pulsante('scheda', `<svg viewBox="0 0 24 24">${ICONE[id]}</svg>${nome}`, id === scheda ? 'attiva' : '', id)).join('');
   if (html === ultimoHtml) return;
   // conserva quello che si sta scrivendo quando arrivano novità dagli altri
   const scritti = {}; contenuto.querySelectorAll('input[id]').forEach(i => scritti[i.id] = i.value);
