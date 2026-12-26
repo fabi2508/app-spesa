@@ -61,10 +61,6 @@ label { display: block; font-size: 13px; font-weight: 600; color: var(--tenue); 
 .membro .avatar { width: 56px; height: 56px; margin: 0 0 5px; }
 
 .eroe { background: linear-gradient(135deg, var(--primario-vivo), var(--primario)); color: #fff; border-radius: 22px; padding: 18px 20px; margin: 14px 0; box-shadow: 0 10px 22px rgba(154, 63, 8, .24); }
-.progresso { position: relative; }
-.eroe.progresso strong { font-size: 22px; }
-.progresso strong, .progresso span { padding-right: 66px; }
-.timbro { position: absolute; right: 20px; top: 12px; width: 56px; height: 56px; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .eroe strong { display: block; font: bold 32px/1.2 var(--titoli); }
 .eroe span { display: block; font-size: 14px; }
 main > .eroe:first-child { margin-top: 0; }
@@ -127,7 +123,39 @@ button.lista:active { transform: scale(.98); background: var(--chiaro); }
 .addetto .avatar { width: 30px; height: 30px; }
 .oggi h2::after { content: "oggi"; margin-left: 8px; font: bold 11px system-ui, sans-serif; background: var(--primario); color: #fff; border-radius: 6px; padding: 2px 8px; vertical-align: middle; }
 .pasto { border-top: 1px solid var(--bordo); padding-top: 12px; margin-top: 12px; }
-.pasto h3 { font: bold 12px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--primario-scuro); margin-bottom: 8px; }
+.pasto h3 { font: bold 22px var(--titoli); color: var(--primario-scuro); margin-bottom: 10px; }
+.pasto h3 .etichetta { margin-left: 6px; vertical-align: middle; }
+.turno-mio { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 9px 14px; font-weight: 700; font-size: 14px; color: var(--primario-scuro); background: var(--chiaro); border: 1.5px solid var(--primario-vivo); border-radius: 14px; }
+.turno-mio span { font-size: 19px; }
+.scheda.membri { padding: 10px; margin-bottom: 10px; }
+/* carattere dei titoli: su alcuni telefoni il font di sistema non mostra il grassetto */
+.membri .membro { font: bold 14px/1.25 var(--titoli); width: 76px; }
+.membri .membro .avatar { width: 40px; height: 40px; margin-bottom: 2px; }
+.eroe.progresso { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; padding: 10px 14px; border-radius: 16px; }
+.eroe.progresso strong { font-size: 17px; }
+.eroe.progresso span { font-size: 13px; }
+.eroe.progresso progress { height: 6px; margin-top: 7px; }
+.timbro { flex: none; width: 34px; height: 34px; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.progresso + h2 { margin-top: 14px; }
+.modi { display: flex; gap: 4px; padding: 4px; margin-bottom: 14px; background: var(--chiaro); border-radius: 17px; }
+.modi button { flex: 1; min-height: 40px; background: none; color: var(--primario-scuro); box-shadow: none; }
+.modi button.attiva { background: var(--primario); color: #fff; }
+.settimana strong { text-align: center; }
+.settimana strong::first-letter { text-transform: uppercase; }
+.settimana strong .etichetta { margin-left: 8px; vertical-align: middle; }
+.scheda > .pasto:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+.calendario { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid var(--bordo); border-radius: 20px; overflow: hidden; box-shadow: var(--ombra); }
+.calendario thead th { padding: 10px 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; background: var(--primario); color: #fff; }
+.calendario thead th:first-child { width: 56px; }
+.calendario tbody th { padding: 8px 2px; font-size: 11px; text-transform: uppercase; color: var(--tenue); background: var(--sfondo); }
+.calendario tbody th strong { display: block; font: bold 20px var(--titoli); color: var(--testo); }
+.calendario td { padding: 8px; vertical-align: middle; font-size: 13px; line-height: 1.3; border-left: 1px solid var(--bordo); overflow-wrap: anywhere; }
+.calendario tbody tr > * { border-top: 1px solid var(--bordo); height: 58px; }
+.calendario td span { display: block; }
+.calendario td span + span { margin-top: 4px; }
+.calendario tr.adesso td { background: var(--chiaro); }
+.calendario tr.adesso th, .calendario tr.adesso th strong { background: var(--primario-vivo); color: #fff; }
+.suggerimento { text-align: center; margin-top: 10px; }
 .aggiungi { display: flex; gap: 10px; margin-top: 10px; }
 .aggiungi button { flex: none; width: 50px; padding: 0 0 3px; font-size: 26px; }
 .aggiungi + .progresso { margin-top: 14px; }
@@ -143,3 +171,19 @@ nav button.attiva { color: var(--primario-scuro); background: var(--chiaro); }
 #avviso { position: fixed; left: 16px; right: 16px; bottom: 96px; background: var(--testo); color: #fff; border-radius: 14px; padding: 14px; text-align: center; z-index: 20; }
 .definizioni { position: absolute; width: 0; height: 0; overflow: hidden; }
 @media (max-width: 360px) { header h1 { font-size: 17px; } }
+h2.titolo-sezione { margin-top: 0; text-align: center; font-size: 22px; }
+.calendario.turni td { padding: 8px 5px; }
+.calendario.turni .addetto { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.calendario.turni .addetto .avatar { width: 22px; height: 22px; flex: none; margin: 0; }
+.calendario.turni .addetto span { min-width: 0; margin: 0; }
+.calendario.turni .addetto + .addetto { margin-top: 5px; }
+/* riga per aggiungere un ingrediente, più bassa (i tasti restano comodi da toccare) */
+.aggiungi.piccola { gap: 8px; }
+.aggiungi.piccola input { min-height: 40px; height: 40px; padding: 6px 12px; font-size: 16px; border-radius: 12px; }
+/* il testo resta 16px: sotto, Safari su iPhone ingrandisce la pagina quando si scrive */
+.aggiungi.piccola input::placeholder { font-size: 14px; }
+.aggiungi.piccola button { width: 40px; min-height: 40px; height: 40px; padding: 0 0 3px; font-size: 22px; border-radius: 12px; }
+/* avatar più grandi nel riquadro dei partecipanti, stessa altezza del riquadro */
+.scheda.membri { padding: 4px 10px; }
+.membri .membro .avatar { display: block; width: 52px; height: 52px; margin: 0 auto; }
+.membri .membro br { display: none; }

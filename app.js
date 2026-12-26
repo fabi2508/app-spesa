@@ -1,6 +1,7 @@
 const $ = s => document.querySelector(s);
 const testata = $('#testata'), contenuto = $('#contenuto'), schede = $('#schede'), finestra = $('#finestra');
 let vista = 'home', gid = null, scheda = 'spesa', lunedi = inizioSettimana(new Date()), online = true;
+let giorno = new Date(), modoPasti = 'giorno'; // i pasti si aprono sul giorno di oggi
 let avatarScelto = `gatto.0.0.${coloreACaso()}`, ultimoHtml = '';
 
 // ---------- utilità ----------
@@ -124,6 +125,16 @@ function vistaHome() {
     ${pulsante('nuova', '+ Nuova lista', 'largo')}${pulsante('unisciti', 'Ho un codice invito', 'chiaro largo')}`;
 }
 
+const chiPulisce = (d, data, pasto) => Object.keys(d.turni?.[data]?.[pasto] || {})
+  .map(id => `<span class="addetto">${avatar(membro(id).avatar)}<span>${pulisci(membro(id).nome)}</span></span>`).join('');
+
+// una riga sola, e solo per chi oggi deve pulire
+function turnoDiOggi(d) {
+  const oggi = chiaveData(new Date());
+  const pasti = ['pranzo', 'cena'].filter(p => d.turni?.[oggi]?.[p]?.[stato.me.id]);
+  return pasti.length ? `<div class="turno-mio"><span>🧽</span>Tocca a te pulire a ${pasti.join(' e a ')}</div>` : '';
+}
+
 function vistaSpesa() {
   const d = gruppo();
   const riga = ([id, x]) => `<div class="riga ${x.comprato ? 'comprato' : ''}">
@@ -132,9 +143,9 @@ function vistaSpesa() {
     ${pulsante('togliSpesa', '✕', 'rosso piccolo', id)}</div>`;
   const tutti = voci(d.spesa).sort((a, b) => a[1].quando - b[1].quando);
   const daFare = tutti.filter(v => !v[1].comprato), fatti = tutti.filter(v => v[1].comprato);
-  return `<div class="scheda membri">${voci(d.membri).map(([, m]) => `<div class="membro">${avatar(m.avatar)}<br>${pulisci(m.nome)}</div>`).join('')}</div>
-    <div class="aggiungi"><input id="ingrediente" maxlength="60" placeholder="Aggiungi ingrediente">${pulsante('aggiungiSpesa', '+')}</div>
-    ${tutti.length ? `<div class="eroe progresso">${carrello(gid, 'timbro')}${daFare.length ? `<strong>${fatti.length} di ${tutti.length}</strong><span>${daFare.length === 1 ? 'rimane 1 cosa' : `rimangono ${daFare.length} cose`} da comprare</span>` : '<strong>Spesa completata! 🎉</strong><span>Avete preso tutto</span>'}<progress max="${tutti.length}" value="${fatti.length}"></progress></div>` : ''}
+  return `${turnoDiOggi(d)}<div class="scheda membri">${voci(d.membri).map(([, m]) => `<div class="membro">${avatar(m.avatar)}<br>${pulisci(m.nome)}</div>`).join('')}</div>
+    ${tutti.length ? `<div class="eroe progresso"><div class="cresce">${daFare.length ? `<strong>${fatti.length} di ${tutti.length}</strong><span>${daFare.length === 1 ? 'rimane 1 cosa' : `rimangono ${daFare.length} cose`} da comprare</span>` : '<strong>Spesa completata! 🎉</strong>'}<progress max="${tutti.length}" value="${fatti.length}"></progress></div>${carrello(gid, 'timbro')}</div>` : ''}
+    <div class="aggiungi piccola"><input id="ingrediente" maxlength="60" placeholder="Aggiungi ingrediente">${pulsante('aggiungiSpesa', '+')}</div>
     <h2>Da comprare (${daFare.length})</h2><div class="scheda">${daFare.map(riga).join('') || '<p class="vuoto">Niente da comprare.</p>'}</div>
     ${fatti.length ? `<h2>Comprati</h2><div class="scheda">${fatti.map(riga).join('')}</div>` : ''}
     ${pulsante('esci', 'Esci da questa lista', 'rosso largo')}`;
@@ -211,10 +222,8 @@ function vistaSettimana(turni) {
   const d = gruppo(), oggi = chiaveData(new Date());
   const giorni = Array.from({ length: 7 }, (_, i) => new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + i, 12));
   const corto = x => x.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
-  const addetti = (data, pasto) => Object.keys(d.turni?.[data]?.[pasto] || {})
-    .map(id => `<span class="addetto">${avatar(membro(id).avatar)}<span>${pulisci(membro(id).nome)}</span></span>`).join('');
   const pasto = (data, p, nome) => {
-    const chi = addetti(data, p);
+    const chi = chiPulisce(d, data, p);
     if (turni) return `<div class="pasto"><div class="riga"><div class="cresce"><h3>${nome}${d.turni?.[data]?.[p]?.[stato.me.id] ? ' <span class="etichetta piena">tocca a te</span>' : ''}</h3>${chi ? `<div class="addetti">${chi}</div>` : '<span class="tenue">Nessuno assegnato</span>'}</div>
       ${pulsante('turno', 'Assegna', 'chiaro piccolo', data + ':' + p)}</div></div>`;
     const piatti = voci(d.piatti?.[data]?.[p]).sort((a, b) => a[1].quando - b[1].quando).map(([id, x]) => `<div class="riga">${avatar(membro(x.da).avatar)}
@@ -223,14 +232,32 @@ function vistaSettimana(turni) {
       <div class="aggiungi"><input id="piatto-${data}-${p}" maxlength="60" placeholder="Aggiungi un piatto">${pulsante('aggiungiPiatto', '+', '', data + ':' + p)}</div>
       ${chi ? `<div class="addetti tenue">🧽 ${chi}</div>` : ''}</div>`;
   };
-  return `<div class="settimana">${pulsante('settimana', '‹', 'chiaro', '-7')}<strong>${corto(giorni[0])} – ${corto(giorni[6])}</strong>${pulsante('settimana', '›', 'chiaro', '7')}</div>
-    ${giorni.map(g => { const k = chiaveData(g); return `<div class="scheda ${k === oggi ? 'oggi' : ''}">
-      <h2>${g.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>${pasto(k, 'pranzo', 'Pranzo')}${pasto(k, 'cena', 'Cena')}</div>`; }).join('')}`;
+  const scheda = k => `<div class="scheda ${k === oggi ? 'oggi' : ''}">`;
+  const navSettimana = `<div class="settimana">${pulsante('settimana', '‹', 'chiaro', '-7')}<strong>${corto(giorni[0])} – ${corto(giorni[6])}</strong>${pulsante('settimana', '›', 'chiaro', '7')}</div>`;
+  const modi = `<h2 class="titolo-sezione">${turni ? 'Turni pulizie' : 'Pasti'}</h2><div class="modi">${[['giorno', 'Giorno'], ['settimana', 'Settimana']].map(([id, nome]) => pulsante('modoPasti', nome, id === modoPasti ? 'attiva' : '', id)).join('')}</div>`;
+  if (modoPasti === 'giorno') {
+    const k = chiaveData(giorno);
+    return `${modi}<div class="settimana">${pulsante('altroGiorno', '‹', 'chiaro', '-1')}
+        <strong>${giorno.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}${k === oggi ? '<span class="etichetta piena">oggi</span>' : ''}</strong>
+        ${pulsante('altroGiorno', '›', 'chiaro', '1')}</div>
+      ${scheda(k)}${pasto(k, 'pranzo', 'Pranzo')}${pasto(k, 'cena', 'Cena')}</div>`;
+  }
+  const nomi = (k, p) => (turni ? chiPulisce(d, k, p)
+    : voci(d.piatti?.[k]?.[p]).sort((a, b) => a[1].quando - b[1].quando).map(([, x]) => `<span>${pulisci(x.nome)}</span>`).join('')) || '<span class="tenue">–</span>';
+  return `${modi}${navSettimana}<table class="calendario${turni ? ' turni' : ''}"><thead><tr><th></th><th>Pranzo</th><th>Cena</th></tr></thead><tbody>
+      ${giorni.map(g => { const k = chiaveData(g); return `<tr class="${k === oggi ? 'adesso' : ''}" data-azione="apriGiorno" data-id="${k}">
+        <th>${g.toLocaleDateString('it-IT', { weekday: 'short' })}<strong>${g.getDate()}</strong></th><td>${nomi(k, 'pranzo')}</td><td>${nomi(k, 'cena')}</td></tr>`; }).join('')}</tbody></table>
+      <p class="tenue suggerimento">Tocca un giorno per ${turni ? 'assegnare i turni' : 'aggiungere o togliere piatti'}.</p>`;
 }
 
 // ---------- azioni ----------
+// prima lettera maiuscola, il resto minuscolo
+const maiuscola = n => n.charAt(0).toLocaleUpperCase('it') + n.slice(1).toLocaleLowerCase('it');
 const io = () => ({ nome: stato.me.nome, avatar: stato.me.avatar });
-function entra(id) { gid = id; vista = 'gruppo'; scheda = 'spesa'; lunedi = inizioSettimana(new Date()); disegna(); window.scrollTo(0, 0); aggiorna(); }
+function entra(id) { gid = id; vista = 'gruppo'; scheda = 'spesa'; vaiAOggi(); disegna(); window.scrollTo(0, 0); aggiorna(); }
+
+function vaiAOggi() { modoPasti = 'giorno'; giorno = new Date(); lunedi = inizioSettimana(giorno); }
+function vaiAlGiorno(g) { modoPasti = 'giorno'; giorno = g; lunedi = inizioSettimana(g); }
 
 const azioni = {
   chiudi,
@@ -245,14 +272,14 @@ const azioni = {
     disegna();
   },
   salvaProfilo() {
-    const nome = $('#nomeProfilo').value.trim();
+    const nome = maiuscola($('#nomeProfilo').value.trim());
     if (!nome) return avviso('Scrivi il tuo nome');
     stato.me = { id: stato.me?.id || nuovoId(), nome, avatar: avatarScelto };
     Object.keys(stato.gruppi).forEach(g => scrivi(g, 'membri/' + stato.me.id, io()));
     salva(); vista = 'home'; disegna();
   },
   apri: entra,
-  scheda(s) { scheda = s; disegna(); window.scrollTo(0, 0); },
+  scheda(s) { scheda = s; vaiAOggi(); disegna(); window.scrollTo(0, 0); },
   nuova() { apri(`<label for="nomeLista">Nome della lista</label><input id="nomeLista" maxlength="30" placeholder="es. Casa">${pulsante('creaLista', 'Crea', 'largo')}`); },
   creaLista() {
     const nome = $('#nomeLista').value.trim();
@@ -349,6 +376,9 @@ const azioni = {
   },
   togliPagamento(id) { if (gruppo().pagamenti[id]?.pagante === stato.me.id && confirm('Eliminare questo pagamento per tutti?')) scrivi(gid, 'pagamenti/' + id, null); },
   settimana(n) { lunedi = new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + Number(n), 12); disegna(); },
+  modoPasti(m) { if (m === 'giorno') vaiAOggi(); else modoPasti = m; disegna(); },
+  altroGiorno(n) { vaiAlGiorno(new Date(giorno.getFullYear(), giorno.getMonth(), giorno.getDate() + Number(n), 12)); disegna(); },
+  apriGiorno(k) { vaiAlGiorno(new Date(k + 'T12:00')); disegna(); window.scrollTo(0, 0); },
   aggiungiPiatto(v) {
     const [data, p] = v.split(':'), campo = document.getElementById(`piatto-${data}-${p}`), nome = campo.value.trim();
     if (!nome) return;
@@ -391,4 +421,10 @@ function indietro() {
   return false;
 }
 setInterval(() => { if (!document.hidden) aggiorna(); }, 4000);
+// sistema anche i nomi registrati prima di questa regola
+if (stato.me && stato.me.nome !== maiuscola(stato.me.nome)) {
+  stato.me.nome = maiuscola(stato.me.nome);
+  Object.keys(stato.gruppi).forEach(g => scrivi(g, 'membri/' + stato.me.id, io()));
+  salva();
+}
 disegna();
